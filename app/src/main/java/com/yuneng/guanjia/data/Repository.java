@@ -496,7 +496,7 @@ public class Repository {
     /** 某条记录相对上一条有里程记录之间的行程片段。 */
     public TripSlice tripSlice(EnergyRecord record) {
         if (record == null) return new TripSlice();
-        return StatsCalculator.tripSlice(getRecords(record.vehicleId), record);
+        return StatsCalculator.tripSlice(getRecords(record.vehicleId), record, getVehicle(record.vehicleId));
     }
 
     public String exportCsv() {

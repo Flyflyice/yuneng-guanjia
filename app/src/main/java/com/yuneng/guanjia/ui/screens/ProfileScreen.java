@@ -47,7 +47,7 @@ public class ProfileScreen extends BaseScreen {
         body.addView(Ui.space(c, 10));
         body.addView(aboutCard());
         body.addView(Ui.space(c, 14));
-        TextView version = Ui.regular(c, "驭能管家 v1.2.0 · 数据仅保存在本机", 9.5f, Ui.MUTED);
+        TextView version = Ui.regular(c, "驭能管家 v1.2.2 · 数据仅保存在本机", 9.5f, Ui.MUTED);
         version.setGravity(Gravity.CENTER);
         body.addView(version);
         body.addView(Ui.space(c, 10));

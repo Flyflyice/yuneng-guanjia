@@ -100,11 +100,11 @@ public class TripDetailScreen extends BaseScreen {
 
     private String energyText() {
         if (!trip.hasDistance()) return "--";
-        return Formats.num(record.isCharge() ? trip.kwhPer100 : trip.lPer100, 2);
+        return Formats.num(trip.combined, 2);
     }
 
     private String energyUnit() {
-        return record.isCharge() ? "度/百公里" : "升/百公里";
+        return vehicle.isElectric() ? "度/百公里" : "升/百公里";
     }
 
     private View heroMetric(String label, String value, String unit) {
@@ -141,24 +141,23 @@ public class TripDetailScreen extends BaseScreen {
         if (!vehicle.isElectric()) {
             LinearLayout row = Ui.horizontal(c);
             row.addView(metric("燃油消耗", Formats.num(trip.fuel, 2), "升", 0xFFE06A10), weight());
-            row.addView(metric("油费支出", record.isFuel() ? Formats.num(trip.cost, 2) : "0.00", "元", Ui.INK), weight());
-            row.addView(metric("每公里油费", record.isFuel() && trip.hasDistance() ? Formats.num(trip.costPerKm, 3) : "--", "元", Ui.INK), weight());
+            row.addView(metric("油费支出", Formats.num(trip.fuelCost, 2), "元", Ui.INK), weight());
+            row.addView(metric("每公里油费", trip.hasDistance() ? Formats.num(trip.fuelCost / trip.distance, 3) : "--", "元", Ui.INK), weight());
             card.addView(row);
             if (!vehicle.isFuelOnly()) card.addView(Ui.space(c, 12));
         }
         if (!vehicle.isFuelOnly()) {
             LinearLayout row2 = Ui.horizontal(c);
             row2.addView(metric("电量消耗", Formats.num(trip.kwh, 2), "度", Ui.BLUE), weight());
-            row2.addView(metric("电费支出", record.isCharge() ? Formats.num(trip.cost, 2) : "0.00", "元", Ui.INK), weight());
-            row2.addView(metric("每公里电费", record.isCharge() && trip.hasDistance() ? Formats.num(trip.costPerKm, 3) : "--", "元", Ui.INK), weight());
+            row2.addView(metric("电费支出", Formats.num(trip.chargeCost, 2), "元", Ui.INK), weight());
+            row2.addView(metric("每公里电费", trip.hasDistance() ? Formats.num(trip.chargeCost / trip.distance, 3) : "--", "元", Ui.INK), weight());
             card.addView(row2);
         }
         LinearLayout foot = Ui.horizontal(c);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, Ui.dp(c, 12), 0, 0);
-        foot.addView(Ui.regular(c, record.isCharge() ? "本次电耗 " : "本次油耗 ", 10, Ui.SUB));
-        foot.addView(Ui.medium(c, energyText() + " " + energyUnit(), 10,
-                record.isCharge() ? Ui.BLUE : 0xFFE06A10));
+        foot.addView(Ui.regular(c, "本次综合能耗 ", 10, Ui.SUB));
+        foot.addView(Ui.medium(c, energyText() + " " + energyUnit(), 10, Ui.GREEN_DARK));
         card.addView(foot);
         return card;
     }
@@ -222,9 +221,11 @@ public class TripDetailScreen extends BaseScreen {
                 .append("本段行驶 ").append(Formats.num(trip.distance, 0)).append(" 公里 · ")
                 .append(trip.days).append(" 天\n");
         if (trip.hasDistance()) {
-            text.append("本次").append(record.isCharge() ? "电耗 " : "油耗 ")
-                    .append(Formats.num(record.isCharge() ? trip.kwhPer100 : trip.lPer100, 2))
-                    .append(record.isCharge() ? " 度/百公里\n" : " 升/百公里\n")
+            text.append("本次综合能耗 ")
+                    .append(Formats.num(trip.combined, 2))
+                    .append(vehicle.isElectric() ? " 度/百公里\n" : " 升/百公里\n")
+                    .append("油费 ").append(Formats.num(trip.fuelCost, 2)).append(" 元 · ")
+                    .append("电费 ").append(Formats.num(trip.chargeCost, 2)).append(" 元\n")
                     .append("本次能费 ").append(Formats.num(trip.costPerKm, 3)).append(" 元/公里\n");
         }
         text.append("本次花费 ").append(Formats.num(trip.cost, 2)).append(" 元");

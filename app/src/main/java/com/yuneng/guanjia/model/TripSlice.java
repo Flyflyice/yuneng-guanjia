@@ -16,10 +16,16 @@ public class TripSlice {
     public double fuel;
     /** 本次补能花费（元）。 */
     public double cost;
+    /** 本段电费（元）。 */
+    public double chargeCost;
+    /** 本段油费（元）。 */
+    public double fuelCost;
     /** 本段平均电耗（度/百公里）。 */
     public double kwhPer100;
     /** 本段平均油耗（升/百公里）。 */
     public double lPer100;
+    /** 本段综合能耗：纯电为电耗，燃油为油耗，插混为油+电折油。 */
+    public double combined;
     /** 本段每公里花费（元/公里）。 */
     public double costPerKm;
 

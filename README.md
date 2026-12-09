@@ -1,8 +1,8 @@
 # 驭能管家
 
-一款自用的、使用Deepseek Harness开发的记录纯电、燃油、插电混动汽车充电/加油/收入/支出的 Android 应用，支持油耗、电耗、综合能耗、费用与电池健康统计，并按比亚迪第五代 DM-i 的 46.06% 发动机热效率做能耗折算。
+一款记录纯电、燃油、插电混动汽车充电/加油/收入/支出的 Android 应用，支持油耗、电耗、综合能耗、费用与电池健康统计，并按比亚迪第五代 DM-i 的 46.06% 发动机热效率做能耗折算。
 
-当前版本 **v1.2.0**：充电金额与剩余油量允许填 0；保存充电/加油记录后直接显示本次行程报告，记录列表每条记录底部也有本段摘要，点击即可查看；备份与恢复合并为一个入口。
+当前版本 **v1.2.2**：充电金额与剩余油量允许填 0；保存充电/加油记录后直接显示本次行程报告，记录列表每条记录底部也有本段摘要，点击即可查看；备份与恢复合并为一个入口。
 
 ## 功能
 
@@ -57,14 +57,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 脚本依次执行 aapt2 资源编译、javac、d8、zipalign、apksigner，运行 JVM 统计测试，最后打包源码 zip。产物：
 
 ```text
-dist/驭能管家-1.2.0.apk
-dist/驭能管家-1.2.0-source.zip
+dist/驭能管家-1.2.2.apk
+dist/驭能管家-1.2.2-source.zip
 ```
 
 安装：
 
 ```powershell
-adb install -r dist/驭能管家-1.2.0.apk
+adb install -r dist/驭能管家-1.2.2.apk
 ```
 
 ## 项目结构
@@ -88,8 +88,8 @@ tools/
   TestStats.java               # 统计引擎 JVM 测试（含时间窗口用例）
   gen_icon.py                  # 启动图标生成
 dist/
-  驭能管家-1.2.0.apk
-  驭能管家-1.2.0-source.zip
+  驭能管家-1.2.2.apk
+  驭能管家-1.2.2-source.zip
 ```
 
 应用包名 `com.yuneng.guanjia`；数据库 `yunengguanjia.db`；备份/导出文件名前缀“驭能管家_”。

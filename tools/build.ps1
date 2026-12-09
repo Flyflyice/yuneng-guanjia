@@ -10,8 +10,8 @@ $jdk = 'C:\Program Files\Java\jdk-21'
 $build = Join-Path $root 'build'
 $dist = Join-Path $root 'dist'
 $keystore = Join-Path $root 'tools\debug.keystore'
-$versionName = '1.2.0'
-$versionCode = 13
+$versionName = '1.2.2'
+$versionCode = 14
 
 foreach ($p in @($buildTools, $androidJar, $jdk, $keystore)) {
     if (-not (Test-Path $p)) { throw "缺少构建依赖：$p" }

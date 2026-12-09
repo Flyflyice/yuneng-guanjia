@@ -37,24 +37,77 @@ public final class StatsCalculator {
      * @param record  目标记录
      */
     public static TripSlice tripSlice(List<EnergyRecord> records, EnergyRecord record) {
+        return tripSlice(records, record, null);
+    }
+
+    /**
+     * 单条记录相对上一条有里程记录之间的行程片段。
+     *
+     * <p>补能记录本身只代表“补了多少”，不能代表两次补能之间实际消耗了多少。
+     * 这里优先用前后两次记录的表显电量/油量差估算本段实际消耗；缺少表显数据时
+     * 才退回本次补能量。这样混动车充电区间里消耗的汽油也会进入行程报告。</p>
+     */
+    public static TripSlice tripSlice(List<EnergyRecord> records, EnergyRecord record, Vehicle vehicle) {
         TripSlice t = new TripSlice();
         if (record == null) return t;
         t.record = record;
-        t.kwh = record.isCharge() ? Math.max(0, record.quantity) : 0;
-        t.fuel = record.isFuel() ? Math.max(0, record.quantity) : 0;
-        t.cost = Math.max(0, record.amount);
+
         EnergyRecord prev = null;
         if (records != null) {
             for (EnergyRecord o : records) {
+                if (o == null) continue;
                 if (o == record) continue;
                 if (record.id > 0 && o.id == record.id) continue;
                 if (!o.isEnergy() || o.odometer <= 0) continue;
                 if (o.timestamp >= record.timestamp) continue;
-                prev = o;
-                break;
+                if (prev == null || o.timestamp > prev.timestamp) prev = o;
             }
         }
         t.previous = prev;
+
+        double battery = vehicle != null && vehicle.batteryCapacity > 0
+                ? vehicle.batteryCapacity : 0;
+        double tank = vehicle != null && vehicle.tankCapacity > 0
+                ? vehicle.tankCapacity : 0;
+
+        double kwh;
+        double fuel;
+        if (prev != null) {
+            // 上一条记录“补能后”的 SOC/油量：充电记录看 socEnd/remainingOil，
+            // 加油记录看 remainingSoc/oilAfter。
+            double prevSocAfter = prev.isCharge() ? prev.socEnd : prev.remainingSoc;
+            double prevOilAfter = prev.isFuel() ? prev.oilAfter : prev.remainingOil;
+            if (record.isCharge()) {
+                // 充电前已消耗：上一条结束电量 → 本条开始充电时电量；
+                // 油量：上一条补能后油量 → 本条充电时剩余油量。
+                kwh = battery > 0 && prevSocAfter > 0 && record.socStart >= 0
+                        ? (prevSocAfter - record.socStart) / 100.0 * battery : 0;
+                fuel = tank > 0 && prevOilAfter > 0 && record.remainingOil >= 0
+                        ? (prevOilAfter - record.remainingOil) / 100.0 * tank : 0;
+            } else {
+                // 加油前已消耗：上一条结束电量 → 本条加油时剩余电量；
+                // 油量：上一条补能后油量 → 本条开始加油时油量。
+                kwh = battery > 0 && prevSocAfter > 0 && record.remainingSoc >= 0
+                        ? (prevSocAfter - record.remainingSoc) / 100.0 * battery : 0;
+                fuel = tank > 0 && prevOilAfter > 0 && record.oilBefore >= 0
+                        ? (prevOilAfter - record.oilBefore) / 100.0 * tank : 0;
+            }
+        } else {
+            kwh = record.isCharge() ? Math.max(0, record.quantity) : 0;
+            fuel = record.isFuel() ? Math.max(0, record.quantity) : 0;
+        }
+        t.kwh = Math.max(0, kwh);
+        t.fuel = Math.max(0, fuel);
+        // 表显缺失或异常时退回本次补能量，保证旧数据仍可计算。
+        if (t.kwh <= 0 && record.isCharge()) t.kwh = Math.max(0, record.quantity);
+        if (t.fuel <= 0 && record.isFuel()) t.fuel = Math.max(0, record.quantity);
+
+        double chargePrice = priceAt(records, record.timestamp, true, vehicle, record);
+        double fuelPrice = priceAt(records, record.timestamp, false, vehicle, record);
+        t.chargeCost = t.kwh * chargePrice;
+        t.fuelCost = t.fuel * fuelPrice;
+        t.cost = t.chargeCost + t.fuelCost;
+
         if (prev != null && record.odometer > prev.odometer) {
             t.distance = record.odometer - prev.odometer;
             long ms = Math.max(0, record.timestamp - prev.timestamp);
@@ -64,7 +117,39 @@ public final class StatsCalculator {
             t.lPer100 = t.fuel / t.distance * 100.0;
             t.costPerKm = t.cost / t.distance;
         }
+        if (vehicle != null && vehicle.isElectric()) {
+            t.combined = t.kwhPer100;
+        } else if (vehicle != null && vehicle.isFuelOnly()) {
+            t.combined = t.lPer100;
+        } else {
+            t.combined = t.lPer100 + t.kwhPer100 * KWH_TO_LITER;
+        }
         return t;
+    }
+
+    /**
+     * 某时间点之前最近一条同类补能记录的有效单价。
+     * records 可能按时间升序或降序，不能直接取第一条。
+     */
+    private static double priceAt(List<EnergyRecord> records, long at, boolean charge,
+                                  Vehicle vehicle, EnergyRecord fallback) {
+        if (records != null) {
+            EnergyRecord best = null;
+            for (EnergyRecord r : records) {
+                if (r == null || r.timestamp > at) continue;
+                if (charge ? !r.isCharge() : !r.isFuel()) continue;
+                double p = r.effectiveUnitPrice();
+                if (p <= 0) continue;
+                if (best == null || r.timestamp > best.timestamp) best = r;
+            }
+            if (best != null) return best.effectiveUnitPrice();
+        }
+        if (fallback != null && (charge ? fallback.isCharge() : fallback.isFuel())
+                && fallback.effectiveUnitPrice() > 0) {
+            return fallback.effectiveUnitPrice();
+        }
+        if (vehicle != null && vehicle.isElectric() && !charge) return 0;
+        return 0;
     }
 
     public static Stats compute(Vehicle vehicle, List<EnergyRecord> source) {
@@ -299,28 +384,12 @@ public final class StatsCalculator {
             latestEnergy = r;
         }
         if (latestEnergy != null) {
-            if (prevEnergy != null) {
-                double d = latestEnergy.odometer - prevEnergy.odometer;
-                if (d > 1) {
-                    s.latestDistance = d;
-                    s.latestCostPerKm = latestEnergy.amount / d;
-                }
-            }
-            if (vehicle.isElectric()) {
-                s.latestCombined = s.latestElectricEconomy > 0
-                        ? s.latestElectricEconomy : s.latestFuelEconomy;
-            } else if (vehicle.isFuelOnly()) {
-                s.latestCombined = s.latestFuelEconomy > 0
-                        ? s.latestFuelEconomy : s.avgFuel;
-            } else {
-                if (s.latestFuelEconomy > 0 && isRecent(latestFuel, 60L * 86400000L)) {
-                    s.latestCombined = s.latestFuelEconomy;
-                } else if (s.latestElectricEconomy > 0) {
-                    s.latestCombined = s.latestElectricEconomy * KWH_TO_LITER;
-                } else {
-                    s.latestCombined = s.combined;
-                }
-            }
+            TripSlice latestTrip = tripSlice(all, latestEnergy, vehicle);
+            s.latestDistance = latestTrip.distance;
+            s.latestElectricEconomy = latestTrip.kwhPer100;
+            s.latestFuelEconomy = latestTrip.lPer100;
+            s.latestCombined = latestTrip.combined;
+            s.latestCostPerKm = latestTrip.costPerKm;
         }
         if (s.latestCombined <= 0) s.latestCombined = s.combined;
         if (s.latestCostPerKm <= 0) s.latestCostPerKm = s.costPerKm;

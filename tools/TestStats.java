@@ -43,7 +43,7 @@ public class TestStats {
         check("平均油耗", s.avgFuel, 3.15, 0.03);
         check("平均电耗", s.avgKwh, 12.27, 0.10);
         check("综合能耗", s.combined, 6.95, 0.03);
-        check("最近综合", s.latestCombined, 10.19, 0.03);
+        check("最近综合", s.latestCombined, 8.833, 0.03);
         // 全量统计口径：旧版“一年”只是视觉标签，现改为真正的时间窗口，
         // 不传 range 时仍保持全量累计口径。
         check("总支出", s.totalCost, 11783.12, 1.0);

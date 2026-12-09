@@ -323,8 +323,10 @@ public class StatsScreen extends BaseScreen {
             card.addView(row4);
         }
 
-        TextView formula = Ui.regular(c, "折算口径：综合能耗 = 平均油耗 + 平均电耗 ÷ (8.9 × 热效率 × 电驱效率)。"
+        TextView formula = Ui.regular(c, "折算口径：综合能耗 = 平均油耗 + 平均电耗 × 0.31（1 度电折 0.31 升汽油）。"
                 + "当前综合能耗 " + Formats.num(stats.combined, 2) + " 升/百公里。"
+                + "第五代 DM-i 等效油耗 = 平均油耗 + 平均电耗 ÷ (8.9 × 热效率 × 电驱效率)，当前 "
+                + Formats.num(stats.dmEquivalent, 2) + " 升/百公里。"
                 + "纯电/燃油里程由“充电时剩余油量”和“加油时剩余电量”的变化拆分。", 9.5f, Ui.SUB);
         formula.setPadding(0, Ui.dp(c, 10), 0, 0);
         formula.setLineSpacing(Ui.dp(c, 3), 1f);

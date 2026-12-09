@@ -4,7 +4,7 @@ import os
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "dist", "驭能管家-1.2.0-source.zip")
+OUT = os.path.join(ROOT, "dist", "驭能管家-1.2.2-source.zip")
 INCLUDE = ["app/src/main", "tools", "README.md", "app-icon-512.png"]
 
 

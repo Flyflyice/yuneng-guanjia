@@ -129,7 +129,8 @@ public class RecordListScreen extends BaseScreen {
         LinearLayout row = Ui.horizontal(c);
         row.setPadding(0, Ui.dp(c, 12), 0, 0);
         row.addView(mini("累计里程", Formats.num(stats.distance, 0), "公里"), weight());
-        row.addView(mini("综合能耗", Formats.num(stats.combined, 2), "升/百公里"), weight());
+        row.addView(mini("综合能耗", Formats.num(stats.combined, 2),
+                vehicle.isElectric() ? "度/百公里" : "升/百公里"), weight());
         row.addView(mini("记录条数", String.valueOf(stats.recordCount), "条"), weight());
         card.addView(row);
         return card;
@@ -298,9 +299,9 @@ public class RecordListScreen extends BaseScreen {
         lp.topMargin = Ui.dp(c, 10);
         row.setLayoutParams(lp);
         row.addView(stripText(t.hasDistance() ? Formats.num(t.costPerKm, 2) + " 元/公里" : "-- 元/公里"), weight());
-        row.addView(stripText(r.isFuel() && t.hasDistance()
+        row.addView(stripText(t.hasDistance() && t.fuel > 0.0001
                 ? Formats.num(t.lPer100, 2) + " 升/百公里" : "-- 升/百公里"), weight());
-        row.addView(stripText(r.isCharge() && t.hasDistance()
+        row.addView(stripText(t.hasDistance() && t.kwh > 0.0001
                 ? Formats.num(t.kwhPer100, 2) + " 度/百公里" : "-- 度/百公里"), weight());
         row.addView(Ui.icon(c, IconView.CHEVRON_RIGHT, 15, Ui.GREEN));
         Ui.clickable(row, v -> activity.push(new TripDetailScreen(activity, r.id)));

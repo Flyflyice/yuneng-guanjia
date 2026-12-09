@@ -200,7 +200,8 @@ public class EnergyScreen extends BaseScreen {
         card.addView(Ui.space(c, 12));
 
         LinearLayout row1 = Ui.horizontal(c);
-        row1.addView(cell("综合能耗", Formats.num(s.combined, 2), "升/百公里", Ui.GREEN_DARK), weight());
+        row1.addView(cell("综合能耗", Formats.num(s.combined, 2),
+                vehicle.isElectric() ? "度/百公里" : "升/百公里", Ui.GREEN_DARK), weight());
         row1.addView(cell("平均油耗", Formats.num(s.avgFuel, 2), "升/百公里", Ui.INK), weight());
         row1.addView(cell("平均电耗", Formats.num(s.avgKwh, 2), "度/百公里", Ui.BLUE), weight());
         card.addView(row1);
